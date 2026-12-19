@@ -9,7 +9,7 @@
       @if(pool && tmplCurrentGameRound){
         @let tmplViewPeriod = tmplCurrentGameRound.viewPeriod;        
         <div>
-          <div class="d-flex flex-nowrap justify-content-between mt-2 mx-1">
+          <div class="d-flex flex-wrap gap-2 align-items-start justify-content-between mt-2 mx-1">
             <h1>competitie</h1>
             
             @if(isNowAfterTransferPeriod(pool.getCompetitionConfig())){  
@@ -20,7 +20,20 @@
               ></app-period-selector>
             }
             
-            <div>
+            <div class="d-flex flex-nowrap">
+              @if(surveyActive) {
+                <button (click)="openSurvey(pool)" type="button"
+                  class="btn btn-outline-dark me-1 position-relative"
+                  [attr.aria-label]="surveyAnswered ? 'enquête' : 'enquête nog niet ingevuld'">
+                  <fa-icon [icon]="faClipboardList"></fa-icon>
+                  <span class="ms-1 d-none d-sm-inline">enquête</span>
+                  @if(!surveyAnswered) {
+                    <span class="position-absolute top-0 start-100 translate-middle p-1 bg-info border border-light rounded-circle">
+                      <span class="visually-hidden">enquête nog niet ingevuld</span>
+                    </span>
+                  }
+                </button>
+              }
               @if(poolPouleId){
                 <button (click)="navigateToChat(pool,poolPouleId)" type="button"
                   class="btn btn-outline-dark me-1 position-relative">

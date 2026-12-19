@@ -1,0 +1,81 @@
+@if(error) {
+  <div class="alert alert-danger" role="alert">{{error}}</div>
+}
+@if(showEmptyState() && loading) {
+  <p>Enquête wordt opgehaald...</p>
+}
+@if(showEmptyState() && !loading && !error && !survey) {
+  <p class="alert alert-secondary">Er is geen enquête beschikbaar.</p>
+}
+@if(survey && active && !answered) {
+  <section class="card my-3">
+    <div class="card-body">
+      <header class="survey-header">
+        <h3>{{survey.title}}</h3>
+        @if(survey.intro) {
+          <p class="survey-intro">{{survey.intro}}</p>
+        }
+      </header>
+      <form #surveyForm="ngForm" (ngSubmit)="submit()">
+        @for(question of survey.questions; track $index; let i = $index) {
+          <div class="survey-question">
+            <fieldset>
+              <legend class="fs-6">{{question.text}}</legend>
+              @if(question.type === 'open') {
+                <textarea class="form-control" [name]="'answer' + i" [(ngModel)]="answers[i]" maxlength="400" required></textarea>
+                <small>{{characterCount(answers[i].trim())}} / 200 tekens</small>
+                @if(characterCount(answers[i].trim()) > 200) {
+                  <p class="text-danger">Een open antwoord mag maximaal 200 tekens bevatten.</p>
+                }
+              } @else {
+                @for(option of options(question); track option) {
+                  <label class="survey-option">
+                    <input type="radio" [name]="'answer' + i" [value]="option" [(ngModel)]="answers[i]" required>
+                    {{option}}
+                  </label>
+                }
+              }
+            </fieldset>
+          </div>
+        }
+        <button class="btn btn-primary" type="submit" [disabled]="saving || !surveyForm.valid || !validAnswers()">Versturen</button>
+      </form>
+    </div>
+  </section>
+}
+@if(survey && answered) {
+  <section class="card my-3">
+    <div class="card-body">
+      <header class="survey-header">
+        <h3>{{survey.title}}: uitslag</h3>
+      </header>
+      @if(results !== null) {
+        @for(result of results; track $index) {
+          <section class="survey-question survey-result">
+            <h4 class="fs-6">{{result.text}}</h4>
+            <table class="survey-result-table">
+              <caption class="visually-hidden">{{result.text}}</caption>
+              <thead class="visually-hidden">
+                <tr><th scope="col">Antwoord</th><th scope="col">Aantal</th></tr>
+              </thead>
+              <tbody>
+                @for(option of result.options; track option.text) {
+                  <tr><th scope="row">{{option.text}}</th><td>{{option.count}}</td></tr>
+                }
+              </tbody>
+            </table>
+          </section>
+        } @empty {
+          <p>Er zijn geen gesloten vragen.</p>
+        }
+      } @else if(error) {
+        <button class="btn btn-outline-primary" type="button" (click)="loadResults()">Opnieuw proberen</button>
+      } @else {
+        <p>Uitslag wordt opgehaald...</p>
+      }
+    </div>
+  </section>
+}
+@if(survey && !active && !answered) {
+  <p class="alert alert-secondary">Deze enquête is afgelopen.</p>
+}

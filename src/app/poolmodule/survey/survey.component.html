@@ -1,0 +1,21 @@
+<div class="row justify-content-center g-0">
+  <div class="col-xs-12 col-sm-10 col-md-8 col-lg-6">
+    <div class="d-flex justify-content-between align-items-center mt-2">
+      <h2>enquête</h2>
+      <button type="button" class="btn btn-outline-dark" (click)="navigateBack()">terug</button>
+    </div>
+
+    @if(alert) {
+      <ngb-alert [type]="alert.type">{{alert.message}}</ngb-alert>
+    }
+    @if(processing()) {
+      <p>Enquête wordt opgehaald...</p>
+    } @else if(pool && poolUserFromSession) {
+      <app-survey [pool]="pool" [showEmptyState]="true"></app-survey>
+    }
+  </div>
+</div>
+
+@if(!processing() && pool) {
+  <app-pool-navbar [pool]="pool" [poolUser]="poolUserFromSession"></app-pool-navbar>
+}

@@ -14,9 +14,16 @@
             </button>
         </div>
 
+        @if(alert) {
+            <ngb-alert [type]="alert.type">{{alert.message}}</ngb-alert>
+        }
+
         @if(!processing()) {
             @if(pool && poolPoule){
                 <div>
+                    @if(poolUserFromSession) {
+                        <app-survey [pool]="pool"></app-survey>
+                    }
                     <div class="d-flex justify-content-center mt-2">
                         @if(CupOrSuperCup) {
                             <h2>
@@ -27,25 +34,31 @@
                         }
                     </div>
 
-                    <form name="form" (ngSubmit)="sendMessage(pool,poolUsers,poolPoule)" [formGroup]="form" novalidate>
-                        <div class="d-flex justify-content-between my-2">
-                            <textarea class="form-control" placeholder="plaats een bericht"
-                                formControlName="message" [readonly]="processingMessage"></textarea>
-                            <button type="submit" class="btn btn-primary ms-1"
+                    <section class="chat" aria-label="Groepschat">
+                        <div #messageList class="chat-messages" role="log" aria-label="Chatberichten" aria-live="polite">
+                            @for(message of chatMessages; track message.getId()){
+                                <article class="chat-message" [class.chat-message-own]="isOwnMessage(message)">
+                                    <div class="chat-bubble">
+                                        @if(!isOwnMessage(message)) {
+                                            <div class="chat-sender">{{message.getUser().getName()}}</div>
+                                        }
+                                        <div class="chat-text">{{message.getText()}}</div>
+                                        <div class="chat-date">{{getMessageDate(message.getDate())}}</div>
+                                    </div>
+                                </article>
+                            } @empty {
+                                <p class="chat-empty">Er zijn nog geen berichten. Begin het gesprek!</p>
+                            }
+                        </div>
+                        <form class="chat-compose" name="form" (ngSubmit)="sendMessage(pool,poolUsers,poolPoule)" [formGroup]="form" novalidate>
+                            <textarea class="form-control" placeholder="Schrijf een bericht" aria-label="Bericht"
+                                rows="2" formControlName="message" [readonly]="processingMessage"></textarea>
+                            <button type="submit" class="btn btn-primary" aria-label="Bericht versturen"
                                 [disabled]="processingMessage || !form.controls.message.value?.trim()">
                                 <fa-icon [icon]=faPaperPlane></fa-icon>
                             </button>
-                        </div>
-                    </form>
-                    
-                    @for(message of chatMessages; track message.getId()){
-                    <div class="mt-3">
-                        <ng-container *ngTemplateOutlet="contentMessageTitle; context: {message, end: $index % 2 === 1}">
-                        </ng-container>
-                        <div class="d-flex" ngClass="{'flex-row-reverse': i % 2 === 1}"><span
-                                class="badge bg-light py-3 px-2 fs-6 text-wrap text-start">{{message.getText()}}</span></div>
-                    </div>
-                    }
+                        </form>
+                    </section>
                 </div>
             }
         } @else {
@@ -56,17 +69,7 @@
     </div>
 </div>
 
-<ng-template #contentMessageTitle let-message="message" let-end="end">
-    <div class="d-flex mx-1" ngClass="{'flex-row-reverse': end}">
-        <fa-icon [icon]=faUserCircle></fa-icon>
-
-        <span class="ms-1">{{message.getUser().getName()}}</span>
-
-        <span class="mx-3">{{getMessageDate(message.getDate())}}</span>
-    </div>
-</ng-template>
-
-@if(!processing && pool){
+@if(!processing() && pool){
 <app-pool-navbar [pool]="pool" [poolUser]="poolUserFromSession">
 </app-pool-navbar>
 }

@@ -17,6 +17,7 @@ import { FormationAssembleComponent } from './formation/assemble.component';
 import { WorldCupComponent } from './worldcup/worldcup.component';
 import { PoolUserComponent } from './poolusers/pooluser.component';
 import { PoolChatComponent } from './chat/chat.component';
+import { PoolSurveyComponent } from './survey/survey.component';
 import { PoolCompetitionComponent } from './competition/competition.component';
 import { PoolCupComponent } from './cup/structure.component';
 import { SourceGameComponent } from './game/source.component';
@@ -43,6 +44,11 @@ export const poolRoutes: Routes = [
     component: PoolAllInOneGameScheduleComponent,
   },
   { path: "pool/chat/:id/:leagueName/:pouleId", component: PoolChatComponent },
+  {
+    path: "pool/survey/:id",
+    component: PoolSurveyComponent,
+    canActivate: [AuthUserGuardService],
+  },
   {
     path: "pool/competition/:id",
     component: PoolCompetitionComponent,

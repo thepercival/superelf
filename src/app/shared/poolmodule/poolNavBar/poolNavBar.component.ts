@@ -1,4 +1,5 @@
-import { Component, OnChanges, OnInit, SimpleChanges, ViewEncapsulation, input, model, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, OnChanges, OnInit, SimpleChanges, ViewEncapsulation, input, model, ChangeDetectionStrategy } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { AgainstGame, Competition, Poule, Round, Structure, TogetherGame, TogetherGamePlace } from 'ngx-sport';
 import { Badge } from '../../../lib/achievement/badge';
@@ -14,13 +15,14 @@ import { S11Storage } from '../../../lib/storage';
 import { NavBarItem } from './items';
 import { SuperElfIconComponent } from '../icon/icon.component';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
-import { faCalendarAlt, faEnvelope, faInfoCircle, faRightLeft, faUsers, faUserSecret, faEllipsisVertical } from '@fortawesome/free-solid-svg-icons';
+import { faCalendarAlt, faClipboardList, faEnvelope, faInfoCircle, faRightLeft, faUsers, faUserSecret, faEllipsisVertical } from '@fortawesome/free-solid-svg-icons';
 import { facStructure, facTrophy } from '../icons';
 import { forkJoin } from 'rxjs';
 import { GameRound } from '../../../lib/gameRound';
 import { GameRoundRepository } from '../../../lib/gameRound/repository';
 import { SuperElfNameService } from '../../../lib/nameservice';
 import { NgbPopoverModule } from '@ng-bootstrap/ng-bootstrap';
+import { SurveyRepository } from '../../../lib/survey/repository';
 
 @Component({
   standalone: true,
@@ -51,6 +53,9 @@ export class PoolNavBarComponent implements OnInit, OnChanges {
   public faEnvelope = faEnvelope;
   public faRightLeft = faRightLeft;
   public faEllipsisVertical = faEllipsisVertical;
+  public faClipboardList = faClipboardList;
+  public hasSurvey = false;
+  public surveyAvailable = false;
 
   constructor(
     public authService: AuthService,
@@ -58,10 +63,14 @@ export class PoolNavBarComponent implements OnInit, OnChanges {
     private achievementRepository: AchievementRepository,
     public gameRoundRepository: GameRoundRepository,
     private s11Storage: S11Storage,
-    public nameService: SuperElfNameService
+    public nameService: SuperElfNameService,
+    private surveyRepository: SurveyRepository,
+    private destroyRef: DestroyRef,
+    private changeDetector: ChangeDetectorRef
   ) {}
 
   ngOnInit() {
+    this.surveyRepository.submitted.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadSurvey());
     const gameRound = this.currentGameRound();
     if( gameRound === undefined ) {
       return;
@@ -108,8 +117,32 @@ export class PoolNavBarComponent implements OnInit, OnChanges {
     ) {
       if (changes.poolUser.currentValue !== undefined) {
         this.getHasUnviewedAchievements(changes.poolUser.currentValue);
+        this.loadSurvey();
+      } else {
+        this.hasSurvey = false;
+        this.surveyAvailable = false;
       }
     }
+
+  }
+
+  private loadSurvey(): void {
+    if (!this.poolUser()) {
+      return;
+    }
+    this.surveyRepository.get(this.pool()).subscribe({
+      next: status => {
+        const answered = status?.answered ?? false;
+        this.surveyAvailable = status !== null && (status.active || answered);
+        this.hasSurvey = status !== null && status.active && !answered;
+        this.changeDetector.markForCheck();
+      },
+      error: error => console.error('Enquête ophalen mislukt:', error)
+    });
+  }
+
+  openSurvey(): void {
+    this.router.navigate(['/pool/survey', this.pool().getId()]);
   }
 
   private getHasUnviewedAchievements(poolUser: PoolUser): void {

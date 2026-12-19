@@ -1,0 +1,54 @@
+.survey-header {
+  padding-bottom: 1.25rem;
+}
+
+.survey-intro {
+  margin: 0.75rem 0 0;
+  color: #53615a;
+  white-space: pre-line;
+}
+
+.survey-question {
+  padding: 1.2rem 0;
+  border-top: 1px solid #e1e9e4;
+}
+
+.survey-question legend {
+  margin-bottom: 0.65rem;
+  font-weight: 600;
+}
+
+.survey-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.2rem 0;
+  cursor: pointer;
+}
+
+.survey-option input {
+  accent-color: #198754;
+}
+
+.survey-result h4 {
+  margin-bottom: 0.65rem;
+  font-weight: 600;
+}
+
+.survey-result-table {
+  width: 100%;
+}
+
+.survey-result-table th,
+.survey-result-table td {
+  padding: 0.2rem 0;
+}
+
+.survey-result-table th {
+  font-weight: 400;
+}
+
+.survey-result-table td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

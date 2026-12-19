@@ -14,6 +14,19 @@ competities  | programma | prijzenkast | spelregels | beheer
 <nav class="fixed-bottom navbar-dark bg-dark border-top">
   @let competitionConfig = pool().getCompetitionConfig();
   <div class="navbar-parent justify-content-center">
+    @if(surveyAvailable) {
+    <h2 class="mb-0 navbar-item">
+      <button type="button" class="btn btn-outline-success position-relative pt-cus"
+        (click)="openSurvey()">
+        <fa-icon [icon]="faClipboardList"></fa-icon><br /><span>enquête</span>
+        @if(hasSurvey) {
+        <span class="position-absolute top-0 translate-middle p-2 mt-3 bg-info border border-light rounded-circle">
+          <span class="visually-hidden">nieuwe enquête</span>
+        </span>
+        }
+      </button>
+    </h2>
+    }
     
     <!-- context menu -->
     <h2 class="mb-0 navbar-item">

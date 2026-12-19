@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { AfterViewChecked, Component, ElementRef, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Params, Router } from '@angular/router';
 import { AgainstSide, AgainstSportRoundRankingCalculator, GameState, Poule, SportRoundRankingItem, Structure } from 'ngx-sport';
@@ -24,11 +24,12 @@ import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { SuperElfIconComponent } from '../../shared/poolmodule/icon/icon.component';
 import { PouleTitleComponent } from '../poule/title.component';
 import { PoolNavBarComponent } from '../../shared/poolmodule/poolNavBar/poolNavBar.component';
-import { NgTemplateOutlet } from '@angular/common';
+import { NgbAlertModule } from '@ng-bootstrap/ng-bootstrap';
 import { facSuperCup } from '../../shared/poolmodule/icons';
-import { faListOl, faSpinner, faPaperPlane, faUserCircle } from '@fortawesome/free-solid-svg-icons';
+import { faListOl, faSpinner, faPaperPlane } from '@fortawesome/free-solid-svg-icons';
 import { PoolCompetitor } from '../../lib/pool/competitor';
 import { AuthService } from '../../lib/auth/auth.service';
+import { SurveyComponent } from '../../shared/poolmodule/survey/survey.component';
 
 @Component({
   selector: "app-pool-chat",
@@ -39,13 +40,14 @@ import { AuthService } from '../../lib/auth/auth.service';
     PouleTitleComponent,
     PoolNavBarComponent,
     ReactiveFormsModule,
-    NgTemplateOutlet
+    NgbAlertModule,
+    SurveyComponent
   ],
   templateUrl: "./chat.component.html",
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ["./chat.component.scss"],
 })
-export class PoolChatComponent extends PoolComponent implements OnInit {
+export class PoolChatComponent extends PoolComponent implements OnInit, AfterViewChecked {
   // public gameRounds: GameRound[] = [];
   // public currentGameRound: GameRound | undefined;
   // public sourceGameRoundGames: AgainstGame[] = [];
@@ -66,7 +68,8 @@ export class PoolChatComponent extends PoolComponent implements OnInit {
   public faListOl = faListOl;
   public faSpinner = faSpinner;
   public faPaperPlane = faPaperPlane;
-  public faUserCircle = faUserCircle;
+  @ViewChild('messageList') private messageList?: ElementRef<HTMLElement>;
+  private scrollToLatest = false;
 
   constructor(
     route: ActivatedRoute,
@@ -141,7 +144,8 @@ export class PoolChatComponent extends PoolComponent implements OnInit {
                   .getObjects(poule, pool, poolUsers)
                   .subscribe({
                     next: (chatMessages: ChatMessage[]) => {
-                      this.chatMessages = chatMessages;
+                      this.chatMessages = chatMessages.slice().reverse();
+                      this.scrollToLatest = true;
                       this.processing.set(false);
                     },
                     error: (e: string) => {
@@ -160,6 +164,18 @@ export class PoolChatComponent extends PoolComponent implements OnInit {
           });
         });
     });
+  }
+
+  ngAfterViewChecked(): void {
+    if (this.scrollToLatest && this.messageList) {
+      const element = this.messageList.nativeElement;
+      element.scrollTop = element.scrollHeight;
+      this.scrollToLatest = false;
+    }
+  }
+
+  isOwnMessage(message: ChatMessage): boolean {
+    return message.getUser().getId() === this.poolUserFromSession?.getUser().getId();
   }
 
   get HomeSide(): AgainstSide {
@@ -200,7 +216,8 @@ export class PoolChatComponent extends PoolComponent implements OnInit {
       .createObject(message, poule, pool, poolUsers)
       .subscribe({
         next: (chatMessage: ChatMessage) => {
-          this.chatMessages?.unshift(chatMessage);
+          this.chatMessages.push(chatMessage);
+          this.scrollToLatest = true;
           this.form.controls.message.reset();
           this.processingMessage = false;
         },
@@ -213,7 +230,7 @@ export class PoolChatComponent extends PoolComponent implements OnInit {
 
   private isDuplicateMessage(message: string): boolean {
     const userId = this.poolUserFromSession?.getUser().getId();
-    const latestMessage = this.chatMessages[0];
+    const latestMessage = this.chatMessages[this.chatMessages.length - 1];
     return latestMessage !== undefined
       && latestMessage.getUser().getId() === userId
       && latestMessage.getText().trim() === message;

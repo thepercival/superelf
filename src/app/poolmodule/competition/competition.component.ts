@@ -1,4 +1,5 @@
-import { Component, effect, OnInit, signal, WritableSignal, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, effect, OnInit, signal, WritableSignal, ChangeDetectionStrategy } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { PoolRepository } from '../../lib/pool/repository';
@@ -28,7 +29,7 @@ import { PoolNavBarComponent } from '../../shared/poolmodule/poolNavBar/poolNavB
 import { SuperElfIconComponent } from '../../shared/poolmodule/icon/icon.component';
 import { SuperElfBadgeIconComponent } from '../../shared/poolmodule/icon/badge.component';
 import { TogetherRankingComponent } from './togetherranking.component';
-import { faMessage, faSpinner } from '@fortawesome/free-solid-svg-icons';
+import { faClipboardList, faMessage, faSpinner } from '@fortawesome/free-solid-svg-icons';
 import { facTrophy } from '../../shared/poolmodule/icons';
 import { ActiveViewGameRoundsCalculator } from '../../lib/gameRound/activeViewGameRoundsCalculator';
 import { GameRoundViewType } from '../../lib/gameRound/viewType';
@@ -46,6 +47,7 @@ import { Trophy } from '../../lib/achievement/trophy';
 import { Badge } from '../../lib/achievement/badge';
 import { S11Storage } from '../../lib/storage';
 import { UnviewedAchievementsModalComponent } from '../achievements/unviewed-modal.component';
+import { SurveyRepository } from '../../lib/survey/repository';
 
 
 @Component({
@@ -91,6 +93,9 @@ export class PoolCompetitionComponent extends PoolComponent implements OnInit {
   public poolUsersTotalsGetter: PoolUsersTotalsGetter;
 
   public nrOfUnreadMessages = 0;
+  public surveyActive = false;
+  public surveyAnswered = false;
+  public faClipboardList = faClipboardList;
   public faMessage = faMessage;
   public faSpinner = faSpinner;
   public facTrophy = facTrophy;
@@ -125,7 +130,10 @@ export class PoolCompetitionComponent extends PoolComponent implements OnInit {
     private achievementRepository: AchievementRepository,
     private authService: AuthService,
     private modalService: NgbModal,
-    private s11Storage: S11Storage
+    private s11Storage: S11Storage,
+    private surveyRepository: SurveyRepository,
+    private destroyRef: DestroyRef,
+    private changeDetector: ChangeDetectorRef
   ) {
     super(route, router, poolRepository, globalEventsManager);
     this.activeGameRoundsCalculator = new ActiveViewGameRoundsCalculator(
@@ -148,6 +156,11 @@ export class PoolCompetitionComponent extends PoolComponent implements OnInit {
   }
 
   ngOnInit() {
+    this.surveyRepository.submitted.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.pool && this.poolUserFromSession) {
+        this.loadSurvey(this.pool);
+      }
+    });
     super.parentNgOnInit().subscribe({
       next: (pool: Pool) => {
         this.setPool(pool);
@@ -193,6 +206,7 @@ export class PoolCompetitionComponent extends PoolComponent implements OnInit {
             });
 
             if (this.poolUserFromSession) {
+              this.loadSurvey(pool);
               this.structureRepository.getFirstPouleId(competition).subscribe({
                 next: (poolPouleId: string | number | undefined) => {
                   if (poolPouleId) {
@@ -235,6 +249,24 @@ export class PoolCompetitionComponent extends PoolComponent implements OnInit {
         this.processing.set(false);
       },
     });
+  }
+
+  private loadSurvey(pool: Pool): void {
+    this.surveyRepository.get(pool).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: status => {
+        this.surveyActive = status?.active ?? false;
+        this.surveyAnswered = status?.answered ?? false;
+        this.changeDetector.markForCheck();
+      },
+      error: error => {
+        this.setAlert('danger', error);
+        this.changeDetector.markForCheck();
+      }
+    });
+  }
+
+  openSurvey(pool: Pool): void {
+    this.router.navigate(['/pool/survey', pool.getId()]);
   }
 
   get Competition(): NavBarItem {
