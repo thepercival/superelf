@@ -51,6 +51,7 @@
       </header>
       @if(results !== null) {
         @for(result of results; track $index) {
+          @let total = resultTotal(result);
           <section class="survey-question survey-result">
             <h4 class="fs-6">{{result.text}}</h4>
             <table class="survey-result-table">
@@ -60,7 +61,15 @@
               </thead>
               <tbody>
                 @for(option of result.options; track option.text) {
-                  <tr><th scope="row">{{option.text}}</th><td>{{option.count}}</td></tr>
+                  <tr>
+                    <th scope="row">{{option.text}}</th>
+                    <td class="survey-result-bar-cell" aria-hidden="true">
+                      <div class="survey-result-bar-track">
+                        <div class="survey-result-bar" [style.width.%]="barWidth(option.count, total)"></div>
+                      </div>
+                    </td>
+                    <td class="survey-result-count">{{option.count}}</td>
+                  </tr>
                 }
               </tbody>
             </table>

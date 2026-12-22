@@ -72,6 +72,14 @@ export class SurveyComponent implements OnInit {
     return Array.from(answer).length;
   }
 
+  resultTotal(result: SurveyResult): number {
+    return result.options.reduce((total, option) => total + option.count, 0);
+  }
+
+  barWidth(count: number, total: number): number {
+    return total > 0 ? count / total * 100 : 0;
+  }
+
   validAnswers(): boolean {
     const survey = this.survey;
     return survey !== null && this.active && !this.answered
